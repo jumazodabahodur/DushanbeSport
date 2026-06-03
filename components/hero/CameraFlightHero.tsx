@@ -138,7 +138,7 @@ export default function CameraFlightHero() {
 
         {/* СЛОЙ 2: 3 лучших стадиона — красивая сетка с 3D-трансформацией */}
         <motion.div
-          className="absolute inset-0 z-10 flex items-center justify-center px-8"
+          className="absolute inset-0 z-40 flex items-center justify-center px-8"
           style={{
             opacity: fieldOpacity,
             transformOrigin: '50% 55%',
@@ -325,7 +325,7 @@ export default function CameraFlightHero() {
         </motion.div>
 
         {/* СЛОЙ 3: Главный заголовок + кнопка */}
-        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center px-6">
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center px-6 pointer-events-none">
           <motion.div
             className="text-center pointer-events-auto"
             style={{ y: titleY, opacity: titleOpacity }}
