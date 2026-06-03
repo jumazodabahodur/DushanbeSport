@@ -1,7 +1,23 @@
 ﻿'use client'
 
 import React, { useRef, useState, useCallback } from 'react'
+import Link from 'next/link'
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
+import type { TopVenue } from '@/app/page'
+
+const FALLBACK_IMAGES = [
+  'https://images.unsplash.com/photo-1522778119026-d647f0565c6a?q=80&w=800&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1556056504-5c7696c4c28d?q=80&w=800&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1577223625816-7546f13df25d?q=80&w=800&auto=format&fit=crop',
+]
+
+function getNeighborhood(address: string) {
+  const a = address.toLowerCase()
+  if (a.includes('сино') || a.includes('82') || a.includes('зарафшон') || a.includes('112')) return 'Sino'
+  if (a.includes('фирдавси') || a.includes('карабаева') || a.includes('кабир')) return 'Firdavsi'
+  if (a.includes('шохмансур') || a.includes('айни') || a.includes('аэропорт')) return 'Shohmansur'
+  return 'Somoni'
+}
 
 // Game-style selector arrow — double-chevron with side ticks and neon glow
 function GameArrow({ active }: { active: boolean }) {
@@ -60,7 +76,7 @@ function GameArrow({ active }: { active: boolean }) {
   )
 }
 
-export default function CameraFlightHero() {
+export default function CameraFlightHero({ topVenues }: { topVenues: TopVenue[] }) {
   const containerRef = useRef<HTMLDivElement>(null)
   // hovered   → triggers card lift immediately
   // arrowLit  → triggers arrow glow after 200ms delay (sequential effect)
@@ -184,143 +200,88 @@ export default function CameraFlightHero() {
             ))}
           </div>
 
-          {/* Сетка 3 стадионов */}
+          {/* Топ-3 площадки из БД */}
           <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl w-full pt-12">
+            {topVenues.map((venue, i) => {
+              const isFeatured = i === 0 // highest rated = center spotlight
+              const imgSrc = venue.images[0] || FALLBACK_IMAGES[i] || FALLBACK_IMAGES[0]
+              const neighborhood = getNeighborhood(venue.address)
+              const ratingLabel = venue.avgRating !== null
+                ? `⭐ ${venue.avgRating.toFixed(1)}${venue.reviewCount > 0 ? ` · ${venue.reviewCount} отз.` : ''}`
+                : '⭐ Новое поле'
 
-            {/* Стадион 1 */}
-            <div className="relative flex flex-col items-center">
-              {/* Game arrow — lights up AFTER card lifts */}
-              <div
-                className="absolute -top-12 left-1/2 -translate-x-1/2 z-50"
-                style={{ opacity: arrowLit === 0 ? 1 : 0.22, transition: 'opacity 0.2s ease' }}
-              >
-                <GameArrow active={arrowLit === 0} />
-              </div>
-              <motion.div
-                className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden cursor-pointer bg-zinc-900"
-                onHoverStart={() => handleEnter(0)}
-                onHoverEnd={handleLeave}
-                animate={{
-                  y: hovered === 0 ? -18 : 0,
-                  scale: hovered === 0 ? 1.03 : 1,
-                  boxShadow: hovered === 0
-                    ? '0 32px 64px rgba(0,0,0,0.6), 0 0 40px rgba(0,255,102,0.18)'
-                    : '0 8px 24px rgba(0,0,0,0.4)',
-                }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <motion.img
-                  src="https://images.unsplash.com/photo-1522778119026-d647f0565c6a?q=80&w=800&auto=format&fit=crop"
-                  alt="Арена Сино"
-                  className="absolute inset-0 w-full h-full object-cover"
-                  animate={{ scale: hovered === 0 ? 1.08 : 1 }}
-                  transition={{ duration: 0.6, ease: 'easeOut' }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 p-5">
-                  <span className="text-[#00FF66] text-xs font-bold uppercase tracking-wider">Sino District</span>
-                  <h3 className="text-white text-xl font-bold mt-1">Арена Сино</h3>
-                  <p className="text-zinc-300 text-sm mt-2">⭐ 4.9 · от 150 TJS/час</p>
-                  <div className="flex gap-2 mt-3">
-                    <span className="px-2 py-1 bg-[#00FF66]/20 text-[#00FF66] text-[10px] rounded-full">Premium</span>
-                    <span className="px-2 py-1 bg-white/10 text-white text-[10px] rounded-full">Night lights</span>
+              return (
+                <div key={venue.id} className="relative flex flex-col items-center">
+                  {/* Game arrow */}
+                  <div
+                    className="absolute -top-12 left-1/2 -translate-x-1/2 z-50"
+                    style={{
+                      opacity: arrowLit === i ? 1 : isFeatured && hovered === null ? 0.7 : 0.22,
+                      transition: 'opacity 0.2s ease',
+                    }}
+                  >
+                    <GameArrow active={arrowLit === i || (isFeatured && hovered === null)} />
                   </div>
-                </div>
-              </motion.div>
-            </div>
 
-            {/* Стадион 2 — центральный (ТОП) */}
-            <div className="relative flex flex-col items-center">
-              {/* Game arrow — featured always glows, extra bright after delay */}
-              <div
-                className="absolute -top-12 left-1/2 -translate-x-1/2 z-50"
-                style={{ opacity: arrowLit === 1 ? 1 : 0.7, transition: 'opacity 0.2s ease' }}
-              >
-                <GameArrow active={arrowLit === 1 || hovered === null} />
-              </div>
-              <motion.div
-                className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden cursor-pointer bg-zinc-900"
-                onHoverStart={() => handleEnter(1)}
-                onHoverEnd={handleLeave}
-                animate={{
-                  y: hovered === 1 ? -18 : hovered === null ? -8 : 0,
-                  scale: hovered === 1 ? 1.03 : hovered === null ? 1.01 : 1,
-                  boxShadow: hovered === 1
-                    ? '0 32px 64px rgba(0,0,0,0.6), 0 0 60px rgba(0,255,102,0.3)'
-                    : '0 16px 40px rgba(0,0,0,0.5), 0 0 30px rgba(0,255,102,0.15)',
-                }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              >
-                {/* Ring border */}
-                <div className="absolute inset-0 rounded-2xl ring-2 ring-[#00FF66]/40 z-30 pointer-events-none" />
-                {/* Featured badge */}
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40">
-                  <span className="px-3 py-1 bg-[#00FF66] text-black text-[10px] font-bold rounded-full shadow-lg shadow-[#00FF66]/30">
-                    ⭐ ТОП ВЫБОР
-                  </span>
-                </div>
-                <motion.img
-                  src="https://images.unsplash.com/photo-1556056504-5c7696c4c28d?q=80&w=800&auto=format&fit=crop"
-                  alt="Зарафшон Арена"
-                  className="absolute inset-0 w-full h-full object-cover"
-                  animate={{ scale: hovered === 1 ? 1.08 : 1 }}
-                  transition={{ duration: 0.6, ease: 'easeOut' }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 p-5">
-                  <span className="text-[#00FF66] text-xs font-bold uppercase tracking-wider">Somoni District</span>
-                  <h3 className="text-white text-xl font-bold mt-1">Зарафшон Арена</h3>
-                  <p className="text-zinc-300 text-sm mt-2">⭐ 5.0 · от 120 TJS/час</p>
-                  <div className="flex gap-2 mt-3">
-                    <span className="px-2 py-1 bg-[#00FF66] text-black text-[10px] rounded-full">Best Value</span>
-                    <span className="px-2 py-1 bg-white/10 text-white text-[10px] rounded-full">FIFA Standard</span>
-                  </div>
-                </div>
-              </motion.div>
-            </div>
+                  <Link href={`/venues/${venue.id}`} className="w-full">
+                    <motion.div
+                      className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden cursor-pointer bg-zinc-900"
+                      onHoverStart={() => handleEnter(i)}
+                      onHoverEnd={handleLeave}
+                      animate={{
+                        y: hovered === i ? -18 : isFeatured && hovered === null ? -8 : 0,
+                        scale: hovered === i ? 1.03 : isFeatured && hovered === null ? 1.01 : 1,
+                        boxShadow: hovered === i
+                          ? '0 32px 64px rgba(0,0,0,0.6), 0 0 60px rgba(0,255,102,0.28)'
+                          : isFeatured
+                          ? '0 16px 40px rgba(0,0,0,0.5), 0 0 30px rgba(0,255,102,0.15)'
+                          : '0 8px 24px rgba(0,0,0,0.4)',
+                      }}
+                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      {isFeatured && (
+                        <>
+                          <div className="absolute inset-0 rounded-2xl ring-2 ring-[#00FF66]/40 z-30 pointer-events-none" />
+                          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40">
+                            <span className="px-3 py-1 bg-[#00FF66] text-black text-[10px] font-bold rounded-full shadow-lg shadow-[#00FF66]/30">
+                              ⭐ ТОП ВЫБОР
+                            </span>
+                          </div>
+                        </>
+                      )}
 
-            {/* Стадион 3 */}
-            <div className="relative flex flex-col items-center">
-              {/* Game arrow — lights up AFTER card lifts */}
-              <div
-                className="absolute -top-12 left-1/2 -translate-x-1/2 z-50"
-                style={{ opacity: arrowLit === 2 ? 1 : 0.22, transition: 'opacity 0.2s ease' }}
-              >
-                <GameArrow active={arrowLit === 2} />
-              </div>
-              <motion.div
-                className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden cursor-pointer bg-zinc-900"
-                onHoverStart={() => handleEnter(2)}
-                onHoverEnd={handleLeave}
-                animate={{
-                  y: hovered === 2 ? -18 : 0,
-                  scale: hovered === 2 ? 1.03 : 1,
-                  boxShadow: hovered === 2
-                    ? '0 32px 64px rgba(0,0,0,0.6), 0 0 40px rgba(0,255,102,0.18)'
-                    : '0 8px 24px rgba(0,0,0,0.4)',
-                }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <motion.img
-                  src="https://images.unsplash.com/photo-1577223625816-7546f13df25d?q=80&w=800&auto=format&fit=crop"
-                  alt="Пойтахт Спорт"
-                  className="absolute inset-0 w-full h-full object-cover"
-                  animate={{ scale: hovered === 2 ? 1.08 : 1 }}
-                  transition={{ duration: 0.6, ease: 'easeOut' }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 p-5">
-                  <span className="text-[#00FF66] text-xs font-bold uppercase tracking-wider">Firdavsi District</span>
-                  <h3 className="text-white text-xl font-bold mt-1">Пойтахт Спорт</h3>
-                  <p className="text-zinc-300 text-sm mt-2">⭐ 4.8 · от 180 TJS/час</p>
-                  <div className="flex gap-2 mt-3">
-                    <span className="px-2 py-1 bg-[#00FF66]/20 text-[#00FF66] text-[10px] rounded-full">Luxury</span>
-                    <span className="px-2 py-1 bg-white/10 text-white text-[10px] rounded-full">Covered</span>
-                  </div>
-                </div>
-              </motion.div>
-            </div>
+                      <motion.img
+                        src={imgSrc}
+                        alt={venue.name}
+                        className="absolute inset-0 w-full h-full object-cover"
+                        animate={{ scale: hovered === i ? 1.08 : 1 }}
+                        transition={{ duration: 0.6, ease: 'easeOut' }}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
 
+                      <div className="absolute bottom-0 left-0 right-0 p-5">
+                        <span className="text-[#00FF66] text-xs font-bold uppercase tracking-wider">
+                          {neighborhood} District
+                        </span>
+                        <h3 className="text-white text-xl font-bold mt-1 leading-tight">{venue.name}</h3>
+                        <p className="text-zinc-300 text-sm mt-2">
+                          {ratingLabel} · от {venue.priceSomoni} TJS/час
+                        </p>
+                        <div className="flex gap-2 mt-3">
+                          {isFeatured
+                            ? <span className="px-2 py-1 bg-[#00FF66] text-black text-[10px] rounded-full">Best Value</span>
+                            : <span className="px-2 py-1 bg-[#00FF66]/20 text-[#00FF66] text-[10px] rounded-full">Top Rated</span>
+                          }
+                          <span className="px-2 py-1 bg-white/10 text-white text-[10px] rounded-full">
+                            {venue.priceSomoni < 150 ? 'Budget pick' : venue.priceSomoni < 200 ? 'Premium' : 'Luxury'}
+                          </span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  </Link>
+                </div>
+              )
+            })}
           </div>
         </motion.div>
 
