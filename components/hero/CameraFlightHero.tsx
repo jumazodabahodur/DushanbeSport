@@ -1,6 +1,6 @@
 ﻿'use client'
 
-import React, { useRef, useState } from 'react'
+import React, { useRef, useState, useCallback } from 'react'
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
 
 // Game-style selector arrow — double-chevron with side ticks and neon glow
@@ -62,7 +62,23 @@ function GameArrow({ active }: { active: boolean }) {
 
 export default function CameraFlightHero() {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [hovered, setHovered] = useState<number | null>(null)
+  // hovered   → triggers card lift immediately
+  // arrowLit  → triggers arrow glow after 200ms delay (sequential effect)
+  const [hovered, setHovered]   = useState<number | null>(null)
+  const [arrowLit, setArrowLit] = useState<number | null>(null)
+  const arrowTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const handleEnter = useCallback((i: number) => {
+    setHovered(i)
+    if (arrowTimer.current) clearTimeout(arrowTimer.current)
+    arrowTimer.current = setTimeout(() => setArrowLit(i), 210)
+  }, [])
+
+  const handleLeave = useCallback(() => {
+    setHovered(null)
+    setArrowLit(null)
+    if (arrowTimer.current) clearTimeout(arrowTimer.current)
+  }, [])
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -173,17 +189,17 @@ export default function CameraFlightHero() {
 
             {/* Стадион 1 */}
             <div className="relative flex flex-col items-center">
-              {/* Game arrow */}
+              {/* Game arrow — lights up AFTER card lifts */}
               <div
                 className="absolute -top-12 left-1/2 -translate-x-1/2 z-50"
-                style={{ opacity: hovered === 0 ? 1 : 0.22, transition: 'opacity 0.25s ease' }}
+                style={{ opacity: arrowLit === 0 ? 1 : 0.22, transition: 'opacity 0.2s ease' }}
               >
-                <GameArrow active={hovered === 0} />
+                <GameArrow active={arrowLit === 0} />
               </div>
               <motion.div
                 className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden cursor-pointer bg-zinc-900"
-                onHoverStart={() => setHovered(0)}
-                onHoverEnd={() => setHovered(null)}
+                onHoverStart={() => handleEnter(0)}
+                onHoverEnd={handleLeave}
                 animate={{
                   y: hovered === 0 ? -18 : 0,
                   scale: hovered === 0 ? 1.03 : 1,
@@ -215,17 +231,17 @@ export default function CameraFlightHero() {
 
             {/* Стадион 2 — центральный (ТОП) */}
             <div className="relative flex flex-col items-center">
-              {/* Game arrow — always on for featured */}
+              {/* Game arrow — featured always glows, extra bright after delay */}
               <div
                 className="absolute -top-12 left-1/2 -translate-x-1/2 z-50"
-                style={{ opacity: hovered === 1 ? 1 : 0.7, transition: 'opacity 0.25s ease' }}
+                style={{ opacity: arrowLit === 1 ? 1 : 0.7, transition: 'opacity 0.2s ease' }}
               >
-                <GameArrow active={hovered === 1 || hovered === null} />
+                <GameArrow active={arrowLit === 1 || hovered === null} />
               </div>
               <motion.div
                 className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden cursor-pointer bg-zinc-900"
-                onHoverStart={() => setHovered(1)}
-                onHoverEnd={() => setHovered(null)}
+                onHoverStart={() => handleEnter(1)}
+                onHoverEnd={handleLeave}
                 animate={{
                   y: hovered === 1 ? -18 : hovered === null ? -8 : 0,
                   scale: hovered === 1 ? 1.03 : hovered === null ? 1.01 : 1,
@@ -265,17 +281,17 @@ export default function CameraFlightHero() {
 
             {/* Стадион 3 */}
             <div className="relative flex flex-col items-center">
-              {/* Game arrow */}
+              {/* Game arrow — lights up AFTER card lifts */}
               <div
                 className="absolute -top-12 left-1/2 -translate-x-1/2 z-50"
-                style={{ opacity: hovered === 2 ? 1 : 0.22, transition: 'opacity 0.25s ease' }}
+                style={{ opacity: arrowLit === 2 ? 1 : 0.22, transition: 'opacity 0.2s ease' }}
               >
-                <GameArrow active={hovered === 2} />
+                <GameArrow active={arrowLit === 2} />
               </div>
               <motion.div
                 className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden cursor-pointer bg-zinc-900"
-                onHoverStart={() => setHovered(2)}
-                onHoverEnd={() => setHovered(null)}
+                onHoverStart={() => handleEnter(2)}
+                onHoverEnd={handleLeave}
                 animate={{
                   y: hovered === 2 ? -18 : 0,
                   scale: hovered === 2 ? 1.03 : 1,
