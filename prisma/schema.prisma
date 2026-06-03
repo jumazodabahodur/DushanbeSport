@@ -1,0 +1,76 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  phone        String?
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bookings     Booking[]
+  reviews      Review[]
+}
+
+model Venue {
+  id             Int      @id @default(autoincrement())
+  name           String
+  address        String
+  lat            Float
+  lng            Float
+  priceSomoni    Int
+  workingHours   String
+  availableSlots String   // stored as JSON string (SQLite has no native array type)
+  images         String   // stored as JSON string (SQLite has no native array type)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  bookings       Booking[]
+  reviews        Review[]
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  venueId   Int
+  venue     Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id])
+  guestName String
+  rating    Int      // 1-5
+  text      String?
+  videoUrl  String?
+  createdAt DateTime @default(now())
+}
+
+model Booking {
+  id          Int      @id @default(autoincrement())
+  venueId     Int
+  venue       Venue    @relation(fields: [venueId], references: [id])
+  userId      Int?
+  user        User?    @relation(fields: [userId], references: [id])
+  date        String   // Format: YYYY-MM-DD
+  timeSlot    String   // e.g., "19:00"
+  guestName   String
+  guestPhone  String
+  players     Player[] // Relation to invited teammates
+  createdAt   DateTime @default(now())
+  notified    Boolean  @default(false) // Track if reminder was sent
+
+  @@unique([venueId, date, timeSlot]) // Prevents double booking at DB level
+}
+
+model Player {
+  id        Int     @id @default(autoincrement())
+  name      String
+  contact   String  // Phone number or Telegram handle
+  bookingId Int
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
