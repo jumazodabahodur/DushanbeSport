@@ -6,6 +6,8 @@ export interface Venue {
   lng: number
   priceSomoni: number
   workingHours: string
+  phone: string
+  surface: string
   availableSlots: string[]
   images: string[]
   createdAt: Date | string
@@ -20,6 +22,32 @@ export interface Booking {
   timeSlot: string
   date: string
   createdAt: Date | string
+}
+
+export interface GameParticipant {
+  id: number
+  gameId: number
+  userId?: number | null
+  name: string
+  phone: string
+  joinedAt: Date | string
+}
+
+export interface GameRequest {
+  id: number
+  venueId: number
+  venue?: { id: number; name: string; address: string; images: string[] }
+  organizerId?: number | null
+  organizerName: string
+  organizerPhone: string
+  date: string
+  timeSlot: string
+  totalPlayers: number
+  level: string
+  note?: string | null
+  status: string
+  createdAt: Date | string
+  participants: GameParticipant[]
 }
 
 export interface Review {

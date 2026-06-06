@@ -1,0 +1,11 @@
+import { chromium } from 'playwright'
+const browser = await chromium.launch({ headless: true, executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe' })
+const page = await browser.newPage()
+await page.setViewportSize({ width: 1440, height: 900 })
+await page.route('**/*.mp4', r => r.abort())
+await page.route('**/*.webm', r => r.abort())
+await page.goto('http://localhost:3000', { waitUntil: 'domcontentloaded', timeout: 20000 })
+await page.waitForTimeout(3500)
+await page.screenshot({ path: 'public/uploads/hero_static_final.png', fullPage: false })
+console.log('done')
+await browser.close()

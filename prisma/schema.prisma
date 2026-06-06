@@ -10,31 +10,48 @@ datasource db {
 }
 
 model User {
-  id           Int       @id @default(autoincrement())
+  id           Int        @id @default(autoincrement())
   name         String
-  email        String    @unique
+  email        String     @unique
   phone        String?
   passwordHash String
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  bookings     Booking[]
-  reviews      Review[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  bookings          Booking[]
+  reviews           Review[]
+  favorites         Favorite[]
+  gameRequests      GameRequest[]
+  gameParticipants  GameParticipant[]
 }
 
 model Venue {
-  id             Int      @id @default(autoincrement())
+  id             Int        @id @default(autoincrement())
   name           String
   address        String
   lat            Float
   lng            Float
   priceSomoni    Int
   workingHours   String
-  availableSlots String   // stored as JSON string (SQLite has no native array type)
-  images         String   // stored as JSON string (SQLite has no native array type)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  phone          String     @default("+992 90 777 5522")
+  surface        String     @default("hard") // "artificial" | "natural" | "hard"
+  availableSlots String     // stored as JSON string (SQLite has no native array type)
+  images         String     // stored as JSON string (SQLite has no native array type)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
   bookings       Booking[]
   reviews        Review[]
+  favorites      Favorite[]
+  gameRequests   GameRequest[]
+}
+
+model Favorite {
+  id      Int   @id @default(autoincrement())
+  userId  Int
+  venueId Int
+  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  venue   Venue @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, venueId])
 }
 
 model Review {
@@ -73,4 +90,33 @@ model Player {
   contact   String  // Phone number or Telegram handle
   bookingId Int
   booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model GameRequest {
+  id             Int              @id @default(autoincrement())
+  venueId        Int
+  venue          Venue            @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  organizerId    Int?
+  organizer      User?            @relation(fields: [organizerId], references: [id])
+  organizerName  String
+  organizerPhone String
+  date           String           // YYYY-MM-DD
+  timeSlot       String           // HH:MM
+  totalPlayers   Int
+  level          String           @default("any") // any | beginner | intermediate | advanced
+  note           String?
+  status         String           @default("open") // open | full | cancelled
+  createdAt      DateTime         @default(now())
+  participants   GameParticipant[]
+}
+
+model GameParticipant {
+  id       Int         @id @default(autoincrement())
+  gameId   Int
+  game     GameRequest @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId   Int?
+  user     User?       @relation(fields: [userId], references: [id])
+  name     String
+  phone    String
+  joinedAt DateTime    @default(now())
 }

@@ -4,6 +4,7 @@ import React, { useRef, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
 import type { TopVenue } from '@/app/page'
+import { useLanguage } from '@/context/LanguageContext'
 
 const FALLBACK_IMAGES = [
   'https://images.unsplash.com/photo-1522778119026-d647f0565c6a?q=80&w=800&auto=format&fit=crop',
@@ -78,6 +79,7 @@ function GameArrow({ active }: { active: boolean }) {
 
 export default function CameraFlightHero({ topVenues }: { topVenues: TopVenue[] }) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const { t } = useLanguage()
   // hovered   → triggers card lift immediately
   // arrowLit  → triggers arrow glow after 200ms delay (sequential effect)
   const [hovered, setHovered]   = useState<number | null>(null)
@@ -223,11 +225,12 @@ export default function CameraFlightHero({ topVenues }: { topVenues: TopVenue[] 
                     <GameArrow active={arrowLit === i || (isFeatured && hovered === null)} />
                   </div>
 
-                  <Link href={`/venues/${venue.id}`} className="w-full">
+                  <Link href={`/venues/${venue.id}`} className="w-full block">
                     <motion.div
-                      className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden cursor-pointer bg-zinc-900"
+                      className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden cursor-pointer bg-zinc-900 active:scale-95"
                       onHoverStart={() => handleEnter(i)}
                       onHoverEnd={handleLeave}
+                      whileTap={{ scale: 0.95 }}
                       animate={{
                         y: hovered === i ? -18 : isFeatured && hovered === null ? -8 : 0,
                         scale: hovered === i ? 1.03 : isFeatured && hovered === null ? 1.01 : 1,
@@ -244,7 +247,7 @@ export default function CameraFlightHero({ topVenues }: { topVenues: TopVenue[] 
                           <div className="absolute inset-0 rounded-2xl ring-2 ring-[#00FF66]/40 z-30 pointer-events-none" />
                           <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40">
                             <span className="px-3 py-1 bg-[#00FF66] text-black text-[10px] font-bold rounded-full shadow-lg shadow-[#00FF66]/30">
-                              ⭐ ТОП ВЫБОР
+                              {t('hero.topChoice')}
                             </span>
                           </div>
                         </>
@@ -261,19 +264,19 @@ export default function CameraFlightHero({ topVenues }: { topVenues: TopVenue[] 
 
                       <div className="absolute bottom-0 left-0 right-0 p-5">
                         <span className="text-[#00FF66] text-xs font-bold uppercase tracking-wider">
-                          {neighborhood} District
+                          {neighborhood} {t('hero.district')}
                         </span>
                         <h3 className="text-white text-xl font-bold mt-1 leading-tight">{venue.name}</h3>
                         <p className="text-zinc-300 text-sm mt-2">
-                          {ratingLabel} · от {venue.priceSomoni} TJS/час
+                          {ratingLabel} · {t('hero.from')} {venue.priceSomoni} {t('hero.perHour')}
                         </p>
                         <div className="flex gap-2 mt-3">
                           {isFeatured
-                            ? <span className="px-2 py-1 bg-[#00FF66] text-black text-[10px] rounded-full">Best Value</span>
-                            : <span className="px-2 py-1 bg-[#00FF66]/20 text-[#00FF66] text-[10px] rounded-full">Top Rated</span>
+                            ? <span className="px-2 py-1 bg-[#00FF66] text-black text-[10px] rounded-full">{t('hero.bestValue')}</span>
+                            : <span className="px-2 py-1 bg-[#00FF66]/20 text-[#00FF66] text-[10px] rounded-full">{t('hero.topRated')}</span>
                           }
                           <span className="px-2 py-1 bg-white/10 text-white text-[10px] rounded-full">
-                            {venue.priceSomoni < 150 ? 'Budget pick' : venue.priceSomoni < 200 ? 'Premium' : 'Luxury'}
+                            {venue.priceSomoni < 150 ? t('hero.budget') : venue.priceSomoni < 200 ? t('hero.premium') : t('hero.luxury')}
                           </span>
                         </div>
                       </div>
@@ -292,10 +295,10 @@ export default function CameraFlightHero({ topVenues }: { topVenues: TopVenue[] 
             style={{ y: titleY, opacity: titleOpacity }}
           >
             <h1 className="text-5xl md:text-7xl font-bold text-white tracking-tight drop-shadow-2xl">
-              Найдите идеальное <span className="text-[#00FF66]">поле</span>
+              {t('hero.title')} <span className="text-[#00FF66]">{t('hero.highlight')}</span>
             </h1>
             <p className="mt-6 text-xl text-zinc-300 max-w-2xl mx-auto">
-              Бронируйте лучшие футбольные площадки Душанбе онлайн
+              {t('hero.description')}
             </p>
             <motion.button
               className="mt-10 px-10 py-4 bg-[#00FF66] text-black font-bold text-lg rounded-full
@@ -303,7 +306,7 @@ export default function CameraFlightHero({ topVenues }: { topVenues: TopVenue[] 
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
             >
-              Забронировать →
+              {t('hero.bookNow')}
             </motion.button>
           </motion.div>
         </div>
@@ -313,7 +316,7 @@ export default function CameraFlightHero({ topVenues }: { topVenues: TopVenue[] 
           className="absolute bottom-10 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-2"
           style={{ opacity: scrollIndicatorOpacity }}
         >
-          <span className="text-xs text-zinc-400 uppercase tracking-widest">Скролл для взлета</span>
+          <span className="text-xs text-zinc-400 uppercase tracking-widest">{t('hero.scrollToFly')}</span>
           <motion.div
             animate={{ y: [0, 8, 0] }}
             transition={{ duration: 1.5, repeat: Infinity }}

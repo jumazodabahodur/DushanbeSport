@@ -5,6 +5,36 @@ import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Venue } from '@/types'
 import BookingModal from '@/components/BookingModal'
+import { useAuth } from '@/components/AuthContext'
+import { useLanguage } from '@/context/LanguageContext'
+
+// Module-level favorites cache shared across all cards in a session
+let favCache: { venueIds: number[]; userId: number } | null = null
+let favCachePromise: Promise<number[]> | null = null
+
+function loadFavorites(userId: number): Promise<number[]> {
+  if (favCache?.userId === userId) return Promise.resolve(favCache.venueIds)
+  if (!favCachePromise) {
+    favCachePromise = fetch('/api/favorites')
+      .then((r) => r.json())
+      .then((d) => {
+        favCache = { venueIds: d.venueIds ?? [], userId }
+        return favCache.venueIds
+      })
+      .catch(() => [])
+      .finally(() => { favCachePromise = null })
+  }
+  return favCachePromise
+}
+
+function updateFavCache(venueId: number, liked: boolean) {
+  if (!favCache) return
+  if (liked) {
+    if (!favCache.venueIds.includes(venueId)) favCache.venueIds.push(venueId)
+  } else {
+    favCache.venueIds = favCache.venueIds.filter((id) => id !== venueId)
+  }
+}
 
 interface VenueCardProps {
   venue: Venue
@@ -146,6 +176,8 @@ function ParticleBurst({ top, left }: ParticleBurstProps) {
 // --- Main card ---
 
 export default function VenueCard({ venue }: VenueCardProps) {
+  const { user } = useAuth()
+  const { t } = useLanguage()
   const [modalOpen, setModalOpen] = useState(false)
   const [liked, setLiked] = useState(false)
   const [showParticles, setShowParticles] = useState(false)
@@ -165,17 +197,50 @@ export default function VenueCard({ venue }: VenueCardProps) {
   const amenities = getAmenities(venue.id)
   const imageUrl = venue.images[0] || 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=500&q=80'
 
+  // Load liked state: from server if logged in, else localStorage
   useEffect(() => {
-    const stored = localStorage.getItem(`liked-venue-${venue.id}`)
-    if (stored === 'true') setLiked(true)
-  }, [venue.id])
+    if (user) {
+      loadFavorites(user.id).then((ids) => setLiked(ids.includes(venue.id)))
+    } else {
+      const stored = localStorage.getItem(`liked-venue-${venue.id}`)
+      if (stored === 'true') setLiked(true)
+    }
+  }, [user, venue.id])
 
   const handleLike = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
     const next = !liked
     setLiked(next)
-    localStorage.setItem(`liked-venue-${venue.id}`, String(next))
+
+    if (user) {
+      updateFavCache(venue.id, next)
+      if (next) {
+        fetch('/api/favorites', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ venueId: venue.id }),
+        })
+          .then(async (r) => {
+            if (!r.ok) {
+              const body = await r.json().catch(() => ({}))
+              console.error('[LIKE ERROR] status:', r.status, 'body:', body)
+            }
+          })
+          .catch((e) => console.error('[LIKE NETWORK ERROR]', e))
+      } else {
+        fetch(`/api/favorites/${venue.id}`, { method: 'DELETE' })
+          .then(async (r) => {
+            if (!r.ok) {
+              const body = await r.json().catch(() => ({}))
+              console.error('[UNLIKE ERROR] status:', r.status, 'body:', body)
+            }
+          })
+          .catch((e) => console.error('[UNLIKE NETWORK ERROR]', e))
+      }
+    } else {
+      localStorage.setItem(`liked-venue-${venue.id}`, String(next))
+    }
 
     if (next && likeButtonRef.current && cardRef.current) {
       const btnRect = likeButtonRef.current.getBoundingClientRect()
@@ -187,7 +252,7 @@ export default function VenueCard({ venue }: VenueCardProps) {
       setShowParticles(true)
       setTimeout(() => setShowParticles(false), 800)
     }
-  }, [liked, venue.id])
+  }, [liked, venue.id, user])
 
   return (
     <>
@@ -268,7 +333,7 @@ export default function VenueCard({ venue }: VenueCardProps) {
                       transition={{ type: 'spring', stiffness: 400, damping: 20 }}
                       className="shrink-0 rounded-full bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 text-[10px] font-bold text-rose-400 leading-none"
                     >
-                      Saved
+                      {t('venue.saved')}
                     </motion.span>
                   )}
                 </AnimatePresence>
@@ -287,7 +352,7 @@ export default function VenueCard({ venue }: VenueCardProps) {
 
             {/* Address */}
             <a
-              href={`https://yandex.ru/maps/?rtext=~${venue.lat},${venue.lng}`}
+              href={`https://yandex.ru/maps/?ll=${venue.lng},${venue.lat}&z=16&pt=${venue.lng},${venue.lat},pm2rdl1`}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
@@ -322,17 +387,17 @@ export default function VenueCard({ venue }: VenueCardProps) {
                       key={slot}
                       className="rounded bg-accent/10 border border-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent"
                     >
-                      Available {slot}
+                      {t('venue.available')} {slot}
                     </span>
                   ))
                 ) : (
-                  <span className="rounded bg-zinc-200/50 dark:bg-zinc-800/50 border border-zinc-300/20 dark:border-zinc-700/20 px-2.5 py-0.5 text-[10px] font-medium text-zinc-500">
-                    Booked until 20:00
+                  <span className="rounded bg-zinc-800/50 border border-zinc-700/20 px-2.5 py-0.5 text-[10px] font-medium text-zinc-500">
+                    {t('venue.bookedUntil')}
                   </span>
                 )}
                 {venue.availableSlots.length > 2 && (
                   <span className="rounded bg-accent/10 border border-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent">
-                    +{venue.availableSlots.length - 2} more
+                    +{venue.availableSlots.length - 2} {t('venue.moreSlots')}
                   </span>
                 )}
               </div>
@@ -342,7 +407,7 @@ export default function VenueCard({ venue }: VenueCardProps) {
                 onClick={() => setModalOpen(true)}
                 className="w-full h-9 rounded-md bg-white dark:bg-zinc-900 border border-surface-border text-xs font-semibold text-zinc-700 dark:text-zinc-200 transition-all hover:bg-accent hover:border-accent hover:text-black active:scale-[0.98] flex items-center justify-center cursor-pointer"
               >
-                Book Now
+                {t('buttons.bookNow')}
               </button>
             </div>
           </div>
